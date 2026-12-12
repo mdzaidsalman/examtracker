@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam & Travel Master Tracker For MD ZAID SALMAN</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1440px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; text-decoration: none;
+    }
+    button:hover, .btn:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #062033; border-color: var(--accent); font-weight: 600; }
+    button.danger { border-color: #7f1d1d; color: #fca5a5; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .stat-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+    input, select, textarea {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px 9px; font-size: 0.86rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1550px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #131c2e; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+    tr:hover td { background: rgba(56, 189, 248, 0.04); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+    .ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .bad { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .neutral { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+    a { color: var(--accent); }
+    .actions { display: flex; gap: 6px; }
+    .small-btn { padding: 4px 8px; font-size: 0.76rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Exam & Travel Master Tracker</h1>
+      <div class="subtitle">Applications, deadlines, admit cards, exam centers, travel bookings, and results in one place</div>
+    </div>
+    <div class="toolbar">
+      <button class="primary" onclick="resetForm()">+ New Exam</button>
+      <button onclick="exportCSV()">Export CSV (Excel)</button>
+      <button onclick="exportJSON()">Backup JSON</button>
+      <button onclick="document.getElementById('jsonFile').click()">Restore JSON</button>
+      <input type="file" id="jsonFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <h3 style="margin:0 0 12px 0; font-size:1rem;" id="formTitle">Add Exam Entry</h3>
+    <form id="examForm" onsubmit="saveExam(event)">
+      <input type="hidden" id="editId" />
+      <div class="form-grid">
+        <label>Exam Name * <input id="examName" required placeholder="e.g., SSC CGL Tier 1" /></label>
+        <label>Applied Date <input type="date" id="appliedDate" /></label>
+        <label>Apply Deadline <input type="date" id="deadlineDate" /></label>
+        <label>Exam Date <input type="date" id="examDate" /></label>
+        <label>Official Website <input type="url" id="officialSite" placeholder="https://..." /></label>
+        <label>Link to Apply <input type="url" id="applyLink" placeholder="https://..." /></label>
+        <label>Advertisement PDF Link / Note <input id="advPdf" placeholder="URL or file name" /></label>
+        <label>Fee Status
+          <select id="feeStatus">
+            <option value="Paid">Paid</option>
+            <option value="Pending">Pending</option>
+            <option value="Unpaid">Unpaid</option>
+          </select>
+        </label>
+        <label>Admit Card Status
+          <select id="admitStatus">
+            <option value="Not Released">Not Released</option>
+            <option value="Released - Not Downloaded">Released - Not Downloaded</option>
+            <option value="Downloaded">Downloaded</option>
+          </select>
+        </label>
+        <label>Exam Centre <input id="examCentre" placeholder="Centre name / address" /></label>
+        <label>Attendance
+          <select id="attendance">
+            <option value="Upcoming">Upcoming</option>
+            <option value="Attended">Attended</option>
+            <option value="Skipped">Skipped</option>
+          </select>
+        </label>
+        <label>Travel Date <input type="date" id="travelDate" /></label>
+        <label>Travelling City <input id="travelCity" placeholder="e.g., Ranchi / Patna" /></label>
+        <label>Route <input id="route" placeholder="e.g., Koderma -> Ranchi (Train/Bus)" /></label>
+        <label>Tickets Booked
+          <select id="ticketsBooked">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+            <option value="Not Needed">Not Needed</option>
+          </select>
+        </label>
+        <label>Seat / Coach / PNR <input id="seatNo" placeholder="e.g., S4-42 / PNR 123..." /></label>
+        <label>Marks Secured <input id="marksSecured" placeholder="e.g., 142 / 200" /></label>
+        <label>Pass / Fail Status
+          <select id="resultStatus">
+            <option value="Awaited">Awaited</option>
+            <option value="Pass">Pass</option>
+            <option value="Fail">Fail</option>
+            <option value="N/A">N/A</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px;">
+        <button type="submit" class="primary">Save Exam</button>
+        <button type="button" onclick="resetForm()">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="filters">
+      <input id="searchBox" oninput="render()" placeholder="Search exam, city, centre, status..." style="min-width:240px;" />
+      <select id="filterFee" onchange="render()">
+        <option value="">All Fee Status</option>
+        <option value="Paid">Paid</option>
+        <option value="Pending">Pending</option>
+        <option value="Unpaid">Unpaid</option>
+      </select>
+      <select id="filterAttendance" onchange="render()">
+        <option value="">All Attendance</option>
+        <option value="Upcoming">Upcoming</option>
+        <option value="Attended">Attended</option>
+        <option value="Skipped">Skipped</option>
+      </select>
+      <select id="filterResult" onchange="render()">
+        <option value="">All Results</option>
+        <option value="Awaited">Awaited</option>
+        <option value="Pass">Pass</option>
+        <option value="Fail">Fail</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Exam</th>
+            <th>Applied</th>
+            <th>Deadline</th>
+            <th>Exam Date</th>
+            <th>Days Left</th>
+            <th>Links & PDF</th>
+            <th>Fee</th>
+            <th>Admit Card</th>
+            <th>Centre</th>
+            <th>Attendance</th>
+            <th>Travel & Tickets</th>
+            <th>Marks & Result</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'master_exam_tracker_v1';
+  let exams = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(exams));
+  }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(dateStr + 'T00:00:00');
+    return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  }
+
+  function badgeClass(val) {
+    if (['Paid', 'Downloaded', 'Attended', 'Yes', 'Pass'].includes(val)) return 'ok';
+    if (['Pending', 'Released - Not Downloaded', 'Upcoming', 'Awaited'].includes(val)) return 'warn';
+    if (['Unpaid', 'Skipped', 'No', 'Fail'].includes(val)) return 'bad';
+    return 'neutral';
+  }
+
+  function esc(str = '') {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function safeUrl(u) {
+    if (!u) return '';
+    try {
+      const parsed = new URL(u);
+      return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : '';
+    } catch { return ''; }
+  }
+
+  function saveExam(e) {
+    e.preventDefault();
+    const id = document.getElementById('editId').value || String(Date.now());
+    const item = {
+      id,
+      examName: document.getElementById('examName').value.trim(),
+      appliedDate: document.getElementById('appliedDate').value,
+      deadlineDate: document.getElementById('deadlineDate').value,
+      examDate: document.getElementById('examDate').value,
+      officialSite: document.getElementById('officialSite').value.trim(),
+      applyLink: document.getElementById('applyLink').value.trim(),
+      advPdf: document.getElementById('advPdf').value.trim(),
+      feeStatus: document.getElementById('feeStatus').value,
+      admitStatus: document.getElementById('admitStatus').value,
+      examCentre: document.getElementById('examCentre').value.trim(),
+      attendance: document.getElementById('attendance').value,
+      travelDate: document.getElementById('travelDate').value,
+      travelCity: document.getElementById('travelCity').value.trim(),
+      route: document.getElementById('route').value.trim(),
+      ticketsBooked: document.getElementById('ticketsBooked').value,
+      seatNo: document.getElementById('seatNo').value.trim(),
+      marksSecured: document.getElementById('marksSecured').value.trim(),
+      resultStatus: document.getElementById('resultStatus').value
+    };
+
+    const idx = exams.findIndex(x => x.id === id);
+    if (idx >= 0) exams[idx] = item;
+    else exams.unshift(item);
+
+    persist();
+    resetForm();
+    render();
+  }
+
+  function editExam(id) {
+    const item = exams.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('editId').value = item.id;
+    document.getElementById('formTitle').textContent = 'Edit Exam Entry';
+    Object.keys(item).forEach(k => {
+      if (k !== 'id' && document.getElementById(k)) {
+        document.getElementById(k).value = item[k] || '';
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteExam(id) {
+    exams = exams.filter(x => x.id !== id);
+    persist();
+    render();
+  }
+
+  function resetForm() {
+    document.getElementById('examForm').reset();
+    document.getElementById('editId').value = '';
+    document.getElementById('formTitle').textContent = 'Add Exam Entry';
+  }
+
+  function renderStats() {
+    const total = exams.length;
+    const unpaid = exams.filter(x => x.feeStatus !== 'Paid').length;
+    const notDownloaded = exams.filter(x => x.admitStatus !== 'Downloaded').length;
+    const passed = exams.filter(x => x.resultStatus === 'Pass').length;
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="stat-label">Total Exams</div><div class="stat-val">${total}</div></div>
+      <div class="stat"><div class="stat-label">Fee Pending / Unpaid</div><div class="stat-val">${unpaid}</div></div>
+      <div class="stat"><div class="stat-label">Admit Not Downloaded</div><div class="stat-val">${notDownloaded}</div></div>
+      <div class="stat"><div class="stat-label">Passed</div><div class="stat-val">${passed}</div></div>
+    `;
+  }
+
+  function render() {
+    renderStats();
+    const q = document.getElementById('searchBox').value.toLowerCase();
+    const fFee = document.getElementById('filterFee').value;
+    const fAtt = document.getElementById('filterAttendance').value;
+    const fRes = document.getElementById('filterResult').value;
+
+    const filtered = exams.filter(x => {
+      if (fFee && x.feeStatus !== fFee) return false;
+      if (fAtt && x.attendance !== fAtt) return false;
+      if (fRes && x.resultStatus !== fRes) return false;
+      const blob = Object.values(x).join(' ').toLowerCase();
+      return !q || blob.includes(q);
+    });
+
+    document.getElementById('tbody').innerHTML = filtered.map(x => {
+      const dExam = daysUntil(x.examDate);
+      const dDead = daysUntil(x.deadlineDate);
+      let daysText = '—';
+      if (dExam !== null) {
+        daysText = dExam > 0 ? `${dExam}d to exam` : dExam === 0 ? 'Today!' : `${Math.abs(dExam)}d ago`;
+      } else if (dDead !== null) {
+        daysText = dDead >= 0 ? `${dDead}d to apply` : 'Deadline passed';
+      }
+
+      const siteUrl = safeUrl(x.officialSite);
+      const applyUrl = safeUrl(x.applyLink);
+      const pdfUrl = safeUrl(x.advPdf);
+
+      return `
+        <tr>
+          <td><strong>${esc(x.examName)}</strong></td>
+          <td>${esc(x.appliedDate || '—')}</td>
+          <td>${esc(x.deadlineDate || '—')}</td>
+          <td>${esc(x.examDate || '—')}</td>
+          <td><span class="badge neutral">${esc(daysText)}</span></td>
+          <td>
+            ${siteUrl ? `<div><a href="${esc(siteUrl)}" target="_blank" rel="noopener">Official Site</a></div>` : ''}
+            ${applyUrl ? `<div><a href="${esc(applyUrl)}" target="_blank" rel="noopener">Apply Link</a></div>` : ''}
+            ${pdfUrl ? `<div><a href="${esc(pdfUrl)}" target="_blank" rel="noopener">Adv PDF</a></div>` : (x.advPdf ? `<div>PDF: ${esc(x.advPdf)}</div>` : '')}
+          </td>
+          <td><span class="badge ${badgeClass(x.feeStatus)}">${esc(x.feeStatus)}</span></td>
+          <td><span class="badge ${badgeClass(x.admitStatus)}">${esc(x.admitStatus)}</span></td>
+          <td>${esc(x.examCentre || '—')}</td>
+          <td><span class="badge ${badgeClass(x.attendance)}">${esc(x.attendance)}</span></td>
+          <td>
+            <div><strong>${esc(x.travelCity || '—')}</strong> (${esc(x.travelDate || '—')})</div>
+            <div>${esc(x.route || '')}</div>
+            <div>Ticket: <span class="badge ${badgeClass(x.ticketsBooked)}">${esc(x.ticketsBooked)}</span> ${x.seatNo ? `| Seat: <strong>${esc(x.seatNo)}</strong>` : ''}</div>
+          </td>
+          <td>
+            <div>Marks: <strong>${esc(x.marksSecured || '—')}</strong></div>
+            <div><span class="badge ${badgeClass(x.resultStatus)}">${esc(x.resultStatus)}</span></div>
+          </td>
+          <td>
+            <div class="actions">
+              <button class="small-btn" onclick="editExam('${x.id}')">Edit</button>
+              <button class="small-btn danger" onclick="deleteExam('${x.id}')">Del</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportCSV() {
+    const headers = [
+      'Exam Name','Applied Date','Deadline Date','Exam Date','Official Website','Apply Link',
+      'Adv PDF','Fee Status','Admit Card Status','Exam Centre','Attendance','Travel Date',
+      'Travelling City','Route','Tickets Booked','Seat / PNR','Marks Secured','Pass/Fail Status'
+    ];
+    const keys = [
+      'examName','appliedDate','deadlineDate','examDate','officialSite','applyLink',
+      'advPdf','feeStatus','admitStatus','examCentre','attendance','travelDate',
+      'travelCity','route','ticketsBooked','seatNo','marksSecured','resultStatus'
+    ];
+    const rows = [headers.join(',')];
+    exams.forEach(item => {
+      rows.push(keys.map(k => `"${String(item[k] || '').replace(/"/g, '""')}"`).join(','));
+    });
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'exam-tracker.csv';
+    a.click();
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(exams, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'exam-tracker-backup.json';
+    a.click();
+  }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (Array.isArray(parsed)) {
+          exams = parsed;
+          persist();
+          render();
+        }
+      } catch {}
+    };
+    reader.readAsText(file);
+  }
+
+  render();
+</script>
+</body>
+</html>
